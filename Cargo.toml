@@ -1,0 +1,17 @@
+[package]
+name = "mizuya"
+version = "0.1.0"
+edition = "2021"
+description = "水屋 — 自作の macOS アプリを手元のリポジトリからビルドして入れる・新しくする"
+publish = false
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+clap = { version = "4", features = ["derive"] }
+indexmap = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+
+[dev-dependencies]
+tempfile = "3"
