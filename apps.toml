@@ -1,0 +1,45 @@
+# Mizuya（水屋）が扱う道具の一覧。書き方は README の「扱う道具」を参照。
+
+[apps.temae]
+name = "Temae"
+description = "点前 — ターミナル"
+repo = "~/workspace/self-made-terminal"
+remote = "https://github.com/ikeyu0806/Temae.git"
+bundle_id = "dev.ikeyu.temae"
+build = "flutter build macos --release"
+product = "build/macos/Build/Products/Release/Temae.app"
+
+[apps.chanoma]
+name = "Chanoma"
+description = "茶の間 — AI コードレビュー用のエディタ"
+repo = "~/workspace/self-made-editor"
+remote = "https://github.com/ikeyu0806/Chanoma.git"
+bundle_id = "dev.ikeyu.ma"
+build = "flutter build macos --release"
+product = "build/macos/Build/Products/Release/Chanoma.app"
+links = { chanoma = "bin/chanoma", ma = "bin/ma" }
+
+[apps.sumidemae]
+name = "Sumidemae"
+description = "炭手前 — アクティビティモニタ"
+repo = "~/workspace/self-made-activity-monitor"
+bundle_id = "dev.ikeyu.sumidemae"
+build = "flutter build macos --release"
+product = "build/macos/Build/Products/Release/Sumidemae.app"
+
+[apps.kaiki]
+name = "Kaiki"
+description = "会記 — 作業日誌"
+repo = "~/workspace/self-made-work-journal"
+bundle_id = "dev.ikeyu.kaiki"
+build = "flutter build macos --release"
+product = "build/macos/Build/Products/Release/Kaiki.app"
+
+[apps.kakemono]
+name = "Kakemono"
+description = "掛物 — 季節を知らせるメニューバーの掛軸"
+repo = "~/workspace/self-made-seasonal-widget"
+bundle_id = "dev.ikeyu.kakemono"
+build = "scripts/bundle.sh"
+product = "build/Kakemono.app"
+restart = true
