@@ -1,10 +1,9 @@
 use anyhow::{bail, Result};
-use clap::{Parser, Subcommand};
-use mizuya::git::short;
+use clap::{Args, Parser, Subcommand};
 use mizuya::manifest::Manifest;
-use mizuya::{InstallOptions, Mizuya, Paths, Status};
+use mizuya::{show_revision, Channel, InstallOptions, Mizuya, Paths, Status};
 
-/// 水屋 — 自作の macOS アプリを手元のリポジトリからビルドして入れる・新しくする
+/// 水屋 — 自作の macOS アプリを入れる・新しくする（手元でビルド、または GitHub Releases から）
 #[derive(Parser)]
 #[command(name = "mizuya", version)]
 struct Cli {
@@ -28,23 +27,50 @@ enum Cmd {
         /// 最新でも入れ直す
         #[arg(long)]
         force: bool,
-        /// 起動中なら終了させて、入れ替えたあと開き直す
-        #[arg(long)]
-        restart: bool,
+        #[command(flatten)]
+        how: How,
     },
-    /// 新しいコミットがある道具だけを並べる
+    /// 新しい版がある道具だけを並べる
     Outdated,
-    /// 新しいコミットがあれば入れ直す。名前を省くと入っている道具すべて
+    /// 新しい版があれば入れ直す。名前を省くと入っている道具すべて
     #[command(alias = "upgrade")]
     Update {
         apps: Vec<String>,
-        /// 起動中なら終了させて、入れ替えたあと開き直す
-        #[arg(long)]
-        restart: bool,
+        #[command(flatten)]
+        how: How,
     },
     /// .app をゴミ箱に移し、張ったコマンドと記録を消す
     #[command(alias = "remove")]
     Uninstall { apps: Vec<String> },
+}
+
+#[derive(Args)]
+struct How {
+    /// 起動中なら終了させて、入れ替えたあと開き直す
+    #[arg(long)]
+    restart: bool,
+    /// 手元のリポジトリ（なければ GitHub から clone）でビルドする
+    #[arg(long, conflicts_with = "release")]
+    source: bool,
+    /// GitHub Releases のビルド済みの .app を落とす
+    #[arg(long)]
+    release: bool,
+}
+
+impl How {
+    fn channel(&self) -> Option<Channel> {
+        if self.source {
+            Some(Channel::Source)
+        } else if self.release {
+            Some(Channel::Release)
+        } else {
+            None
+        }
+    }
+
+    fn options(&self, force: bool) -> InstallOptions {
+        InstallOptions { force, restart: self.restart, channel: self.channel() }
+    }
 }
 
 fn main() {
@@ -61,31 +87,32 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::List => {
             let width = manifest.apps.keys().map(|k| k.len()).max().unwrap_or(0);
             for (key, app) in &manifest.apps {
-                let s = m.state(key, app);
-                let (commit, version) = match &s.receipt {
-                    Some(r) if s.status != Status::Missing => (short(&r.commit).to_string(), r.version.clone()),
+                let s = m.state(key, app, None);
+                let (rev, version) = match &s.receipt {
+                    Some(r) if s.status != Status::Missing => (show_revision(r.from, r.revision()), r.version.clone()),
                     _ => ("-".into(), "-".into()),
                 };
                 let mut label = s.status.label().to_string();
                 if s.status == Status::Outdated {
                     if let Ok(latest) = &s.latest {
-                        label = format!("{label} → {}", short(latest));
+                        label = format!("{label} → {}", show_revision(s.channel, latest));
                     }
                 }
-                println!("{key:width$}  {version:8} {commit:7}  {label}");
+                println!("{key:width$}  {:4}  {version:8} {rev:8}  {label}", s.channel.label());
             }
         }
         Cmd::Info { app: key } => {
             let app = manifest.get(&key)?;
-            let s = m.state(&key, app);
+            let s = m.state(&key, app, None);
             println!("{}（{key}）  {}", app.name, app.description);
-            match &s.source {
-                Ok(source) => println!("  リポジトリ  {}", source.describe()),
-                Err(e) => println!("  リポジトリ  {e}"),
+            println!("  出どころ    {}", s.channel.label());
+            println!("  リポジトリ  {}", app.repo_path(&m.paths.home).display());
+            if let Some(g) = &app.github {
+                println!("  GitHub      https://github.com/{g}");
             }
             match &s.latest {
-                Ok(c) => println!("  {:10}  {}", app.branch, short(c)),
-                Err(e) => println!("  {:10}  {e}", app.branch),
+                Ok(c) => println!("  最新        {}", show_revision(s.channel, c)),
+                Err(e) => println!("  最新        {e}"),
             }
             println!("  ビルド      {}", app.build);
             println!("  できるもの  {}", app.product);
@@ -97,10 +124,16 @@ fn run(cli: Cli) -> Result<()> {
             }
             println!("  状態        {}", s.status.label());
             if let Some(r) = &s.receipt {
-                println!("  入れた版    {} （{}、{}）", r.version, short(&r.commit), r.installed_at);
+                println!(
+                    "  入れた版    {}（{}、{}、{}）",
+                    r.version,
+                    r.from.label(),
+                    show_revision(r.from, r.revision()),
+                    r.installed_at
+                );
             }
         }
-        Cmd::Install { apps, all, force, restart } => {
+        Cmd::Install { apps, all, force, how } => {
             let keys: Vec<String> = if all { manifest.apps.keys().cloned().collect() } else { apps };
             if keys.is_empty() {
                 bail!("入れる道具の名前を書いてください（一覧は mizuya list、すべてなら --all）");
@@ -108,19 +141,26 @@ fn run(cli: Cli) -> Result<()> {
             for key in &keys {
                 manifest.get(key)?;
             }
+            let mut failed = Vec::new();
             for key in &keys {
-                m.install(key, manifest.get(key)?, InstallOptions { force, restart })?;
+                if let Err(e) = m.install(key, manifest.get(key)?, how.options(force)) {
+                    eprintln!("mizuya: {key}: {e:#}");
+                    failed.push(key.as_str());
+                }
+            }
+            if !failed.is_empty() {
+                bail!("入れられなかった道具があります: {}", failed.join(", "));
             }
         }
         Cmd::Outdated => {
             let mut any = false;
             for (key, app) in &manifest.apps {
-                let s = m.state(key, app);
+                let s = m.state(key, app, None);
                 if s.status.needs_install() {
                     any = true;
-                    let from = s.receipt.as_ref().map(|r| short(&r.commit).to_string());
-                    let to = s.latest.as_deref().map(short).unwrap_or("?");
-                    println!("{key}  {} → {to}  （{}）", from.as_deref().unwrap_or("-"), s.status.label());
+                    let from = s.receipt.as_ref().map(|r| show_revision(r.from, r.revision()));
+                    let to = s.latest.as_ref().map(|l| show_revision(s.channel, l)).unwrap_or_else(|_| "?".into());
+                    println!("{key}  {} → {to}  （{}、{}）", from.as_deref().unwrap_or("-"), s.channel.label(), s.status.label());
                 } else if s.status == Status::Unknown {
                     eprintln!("{key}: {}", s.latest.as_ref().err().map(String::as_str).unwrap_or(""));
                 }
@@ -129,7 +169,7 @@ fn run(cli: Cli) -> Result<()> {
                 println!("入っている道具はどれも最新です");
             }
         }
-        Cmd::Update { apps, restart } => {
+        Cmd::Update { apps, how } => {
             let explicit = !apps.is_empty();
             let keys: Vec<String> = if explicit {
                 for key in &apps {
@@ -137,18 +177,32 @@ fn run(cli: Cli) -> Result<()> {
                 }
                 apps
             } else {
-                manifest.apps.keys().filter(|k| m.state(k, &manifest.apps[*k]).status.is_installed()).cloned().collect()
+                manifest
+                    .apps
+                    .iter()
+                    .filter(|(k, app)| m.state(k, app, None).status.is_installed())
+                    .map(|(k, _)| k.clone())
+                    .collect()
             };
             let mut done = 0;
+            let mut failed = Vec::new();
             for key in &keys {
                 let app = manifest.get(key)?;
-                if explicit && !m.state(key, app).status.is_installed() {
+                if explicit && !m.state(key, app, None).status.is_installed() {
                     println!("{}: 入っていません（mizuya install {key}）", app.name);
                     continue;
                 }
-                if m.install(key, app, InstallOptions { force: false, restart })? {
-                    done += 1;
+                match m.install(key, app, how.options(false)) {
+                    Ok(true) => done += 1,
+                    Ok(false) => {}
+                    Err(e) => {
+                        eprintln!("mizuya: {key}: {e:#}");
+                        failed.push(key.as_str());
+                    }
                 }
+            }
+            if !failed.is_empty() {
+                bail!("新しくできなかった道具があります: {}", failed.join(", "));
             }
             if done == 0 && !explicit {
                 println!("入っている道具はどれも最新です");

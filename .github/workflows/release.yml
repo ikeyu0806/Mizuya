@@ -1,0 +1,29 @@
+# Mizuya そのもののリリース。v で始まるタグを push すると、
+# Apple シリコンと Intel の両方で動く mizuya を mizuya-macos.tar.gz にして添付する。
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: macos-26
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: cargo test --locked
+      - name: Build
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          lipo -create -output mizuya \
+            target/aarch64-apple-darwin/release/mizuya \
+            target/x86_64-apple-darwin/release/mizuya
+          tar -czf mizuya-macos.tar.gz mizuya
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" mizuya-macos.tar.gz --title "Mizuya $GITHUB_REF_NAME" --generate-notes --verify-tag

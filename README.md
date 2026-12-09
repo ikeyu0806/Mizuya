@@ -2,16 +2,35 @@
 
 Temae や Chanoma など、自作の macOS アプリを Homebrew のように一つのコマンドで入れたり新しくしたりするための CLI です。Rust で書いています。
 
+開発している Mac では手元のリポジトリからビルドし、ほかの Mac では GitHub Releases のビルド済みの .app を落として入れます。ほかの Mac には Xcode も Flutter もいりません。
+
 ```sh
 mizuya list              # 道具の一覧と、入っている版
 mizuya install kaiki     # 会記を入れる
-mizuya outdated          # 新しいコミットがある道具
+mizuya outdated          # 新しい版がある道具
 mizuya update            # 入っている道具をまとめて新しくする
 ```
 
 ## 名前
 
 水屋は、茶室の裏にある準備の場所です。点前に使う道具をそろえ、洗い、また棚にしまいます。客の目には触れませんが、ここが整っていないと席が始まりません。釜（Temae）や茶碗（Chanoma）、炭（Sumidemae）、会記（Kaiki）、掛物（Kakemono）といった道具を、裏でそろえて席（`/Applications`）に出しておく役目からこの名前にしました。
+
+## ほかの Mac で使う
+
+ほかの Mac では、次の一行で Mizuya を入れます。Rust も Xcode もいりません。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ikeyu0806/Mizuya/main/install.sh | sh
+```
+
+Mizuya の最新のリリースの `mizuya` が、Homebrew があれば `/opt/homebrew/bin` に、なければ `~/.local/bin` に入ります（PATH に入っていなければ、足し方を表示します）。あとはアプリを入れるだけです。
+
+```sh
+mizuya install --all     # リリースのある道具をすべて入れる
+mizuya update            # 新しいリリースがあれば入れ直す
+```
+
+手元に道具のリポジトリがない Mac では、自動で GitHub Releases から入れます。Mizuya を新しくするときも、同じ一行をもう一度実行します。
 
 ## 扱う道具
 
@@ -29,11 +48,11 @@ mizuya update            # 入っている道具をまとめて新しくする
 
 ```toml
 [apps.chanoma]
-name = "Chanoma"                                  # .app の名前
+name = "Chanoma"                                  # .app の名前。リリースの zip は Chanoma.zip
 description = "AI コードレビュー用のエディタ"
 repo = "~/workspace/self-made-editor"             # 手元のリポジトリ
-remote = "https://github.com/ikeyu0806/Chanoma.git" # 手元になければここから clone（任意）
-branch = "main"                                   # 入れるブランチ（省略すると main）
+github = "ikeyu0806/Chanoma"                      # リリースを取る先。手元にないときの clone 元にもなる
+branch = "main"                                   # ビルドするブランチ（省略すると main）
 bundle_id = "dev.ikeyu.ma"
 build = "flutter build macos --release"           # リポジトリの直下で実行する
 product = "build/macos/Build/Products/Release/Chanoma.app"
@@ -41,54 +60,99 @@ links = { chanoma = "bin/chanoma", ma = "bin/ma" } # コマンドとして PATH 
 restart = false                                   # 入れ替えたら開き直すか（任意）
 ```
 
-`mizuya` は起動のたびに、ビルドしたときのリポジトリにある `apps.toml` を読みます。一覧を直したら、作り直さずにそのまま使えます。リポジトリが見つからないときは、ビルドに埋め込んだ一覧を使います。
+`cargo install --path .` で入れた `mizuya` は、起動のたびにこのリポジトリの `apps.toml` を読みます。一覧を直したら、作り直さずにそのまま使えます。`install.sh` で入れた `mizuya` は、リリースのときの一覧を中に持っています。
 
 ## どこから取ってくるか
 
-手元のリポジトリからビルドします。GitHub Releases は使いません。
+出どころは二つあります。
 
-1. 道具のリポジトリ（`repo`）の `branch` の先頭のコミットを入れる版とします。手元にリポジトリがなければ `remote` を使います。
-2. そのコミットを、水屋の作業場 `~/Library/Caches/dev.ikeyu.mizuya/src/<名前>` に取ってきます（初回は clone、二回目からは fetch して切り替えるだけ）。
-3. 作業場で `build` を実行し、できた `product` の .app を `/Applications` に入れます。
+- **ビルド**：手元のリポジトリの `branch` の先頭のコミットを、水屋の作業場 `~/Library/Caches/dev.ikeyu.mizuya/src/<名前>` に取ってきてビルドします。作業場は手元のリポジトリとは別の場所なので、作業中の変更や、ほかのブランチをチェックアウトしていることには影響されません。入るのは、いつもコミット済みの `main` です。作業場のビルド結果は残しておくので、二回目からは速くなります。Xcode と Flutter が必要です。
+- **リリース**：`github` のリポジトリの最新のリリースから `<name>.zip` を落とし、`~/Library/Caches/dev.ikeyu.mizuya/downloads/<名前>` に展開します。GitHub が付ける sha256 と照らし合わせます。
 
-作業場は手元のリポジトリとは別の場所なので、作業中の変更や、ほかのブランチをチェックアウトしていることには影響されません。入るのは、いつもコミット済みの `main` です。作業場のビルド結果は残しておくので、二回目からのビルドは速くなります。
+どちらを使うかは、次の順に決めます。
+
+1. `--source`（ビルド）か `--release`（リリース）を付けたら、それ。
+2. 前に入れたことがあれば、そのときと同じ。
+3. はじめてなら、手元にリポジトリがあればビルド、なければリリース。
 
 ## 版の見分け方
 
-入れた道具の、コミット・版（Info.plist の `CFBundleShortVersionString`）・入れた日時を `~/Library/Application Support/dev.ikeyu.mizuya/installed.toml` に記録します。
+入れた道具の、出どころ・コミットかタグ・版（Info.plist の `CFBundleShortVersionString`）・入れた日時を `~/Library/Application Support/dev.ikeyu.mizuya/installed.toml` に記録します。
 
-- **新しくする必要があるか**は、記録したコミットと、リポジトリの `branch` の先頭のコミットを比べて決めます。Flutter のアプリは `pubspec.yaml` の版をあまり上げないので、版の番号では比べません。
+- **ビルド**で入れたものは、記録したコミットと、リポジトリの `branch` の先頭のコミットを比べます。Flutter のアプリは `pubspec.yaml` の版をあまり上げないので、版の番号では比べません。
+- **リリース**で入れたものは、記録したタグと、最新のリリースのタグを比べます。タグを打ったときだけ新しい版になります。
 - 水屋を使わずに入れたもの（各リポジトリの `scripts/install.sh` など）は、「記録なし」として扱い、`update` で入れ直します。
 
 ## コマンド
 
 | コマンド | すること |
 | --- | --- |
-| `mizuya list` | 一覧のすべての道具と、入っているコミット・版、新しいコミットがあるかを並べる |
-| `mizuya info <名前>` | 一つの道具の詳しいこと（リポジトリ、作り方、入っている場所、記録） |
-| `mizuya install <名前>...` | 入れる。もう入っていて新しいコミットがなければ何もしない（`--force` で入れ直す）。`--all` で一覧のすべて |
-| `mizuya outdated` | 入っている道具のうち、新しいコミットがあるものだけを並べる |
-| `mizuya update [名前...]` | 新しいコミットがあれば入れ直す。名前を省くと、入っている道具すべて |
+| `mizuya list` | 一覧のすべての道具と、出どころ・入っている版・新しい版があるかを並べる |
+| `mizuya info <名前>` | 一つの道具の詳しいこと（リポジトリ、GitHub、作り方、入っている場所、記録） |
+| `mizuya install <名前>...` | 入れる。もう入っていて新しい版がなければ何もしない（`--force` で入れ直す）。`--all` で一覧のすべて |
+| `mizuya outdated` | 入っている道具のうち、新しい版があるものだけを並べる |
+| `mizuya update [名前...]` | 新しい版があれば入れ直す。名前を省くと、入っている道具すべて |
 | `mizuya uninstall <名前>` | .app をゴミ箱に移し、張ったコマンドと記録を消す。アプリの設定やデータ（`~/Library/Application Support/dev.ikeyu.*`）は残す |
 
-`install` と `update` には `--restart` を付けられます（後述）。
+`install` と `update` には `--restart`（後述）と、`--source` / `--release`（出どころ）を付けられます。
 
 ## 入れ方の細かいところ
 
 - **入れる先**は `/Applications/<name>.app` です。
 - **入れ替え**は、新しい .app をいったん `/Applications` の隠しフォルダに写してから、名前を付け替えて差し替えます。途中で失敗しても、古い .app は残ります。古いほうはゴミ箱に移します。
 - **起動中のとき**は、終了させずに中身だけ入れ替え、「開き直すと新しい版になります」と知らせます。`--restart` を付けたとき、または `apps.toml` で `restart = true` の道具（メニューバーに常駐する Kakemono）は、終了させてから入れ替え、もう一度開きます。ただし `mizuya` 自身がその道具の中で動いているとき（Temae の中で `mizuya update temae --restart` を打ったときなど）は、自分ごと終わってしまうので開き直しません。
-- **署名**：Flutter の release ビルドと Kakemono の `bundle.sh` は、どちらもアドホック署名済みです。入れたあとに `codesign --verify` で確かめ、通らなければアドホック署名（`codesign --force --deep --sign -`）をし直します。
-- **quarantine 属性**：手元でビルドしたものには付きませんが、念のため `com.apple.quarantine` を外します。
-- **コマンド**：`links` に書いたスクリプトは、`/opt/homebrew/bin`（なければ `/usr/local/bin`）にシンボリックリンクを張ります。リンク先は手元のリポジトリ（なければ作業場）です。
+- **署名**：Flutter の release ビルドと Kakemono の `bundle.sh` は、どちらもアドホック署名です（Apple の証明書は使っていません）。入れたあとに `codesign --verify` で確かめ、通らなければアドホック署名をし直します。
+- **quarantine 属性**：ブラウザで落としたアプリには quarantine 属性が付き、アドホック署名のアプリは Gatekeeper に止められます。Mizuya は curl で落とすので付きませんが、念のため `com.apple.quarantine` を外します。そのため、公証（notarization）していないアプリでもそのまま開けます。人に配るときは、Apple Developer Program（年 $99）で Developer ID の署名と公証をする必要があります。
+- **コマンド**：`links` に書いたスクリプトは、`/opt/homebrew/bin`（なければ `/usr/local/bin`）にシンボリックリンクを張ります。リンク先は手元のリポジトリです。手元にない場合、ビルドなら作業場、リリースならそのタグのスクリプトを GitHub から `~/Library/Application Support/dev.ikeyu.mizuya/bin/` に取ってきて、そこへ張ります。
 
-## 入れ方（水屋そのもの）
+## リリースの出し方
+
+GitHub Releases は、リポジトリごとの配布用のファイル置き場です。git のタグ（`v1.0.0` など）ごとに一つのリリースを作り、ビルド済みのファイルを添付できます。public のリポジトリなら、誰でもログインなしで落とせます。
+
+各アプリのリリースは、GitHub Actions（GitHub の macOS のマシン）でビルドして作ります。ビルドの手順は、このリポジトリの共通のワークフロー [`.github/workflows/release-app.yml`](.github/workflows/release-app.yml) にまとめてあり、各アプリのリポジトリからはそれを呼ぶだけです。
+
+### はじめに一度だけ：アプリのリポジトリにワークフローを置く
+
+[`templates/release.yml`](templates/release.yml) を、アプリのリポジトリの `.github/workflows/release.yml` に写します。`name` / `build` / `product` を `apps.toml` のその道具の値に合わせ、Swift Package のアプリでは `flutter: false` にします。
+
+```yaml
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: ikeyu0806/Mizuya/.github/workflows/release-app.yml@main
+    with:
+      name: Kakemono
+      build: scripts/bundle.sh
+      product: build/Kakemono.app
+      flutter: false
+```
+
+コミットして push しておきます。
+
+### 版を出すたびに：タグを打って push する
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+タグが届くと Actions が動き、数分で `<name>.zip` の付いたリリースができます。進み具合はリポジトリの「Actions」タブか `gh run watch` で見られます。できたら、ほかの Mac で `mizuya update` すれば入れ替わります。
+
+- タグは `v` で始めます。`pubspec.yaml` や `Info.plist` の版と合わせておくと、`mizuya list` の版の欄と揃って分かりやすいです。
+- ビルドに失敗したら、タグを消して（`git push --delete origin v1.0.0 && git tag -d v1.0.0`）、直してから打ち直します。
+
+### Mizuya そのもののリリース
+
+Mizuya のリポジトリで `v` で始まるタグを push すると、[`.github/workflows/release.yml`](.github/workflows/release.yml) が Apple シリコンと Intel の両方で動く `mizuya` を `mizuya-macos.tar.gz` にして添付します。`install.sh` はこれを落とします。`apps.toml` に道具を足したときも、Mizuya のリリースを出し直すと、ほかの Mac の一覧に入ります。
+
+## 入れ方（開発している Mac）
 
 ```sh
 cargo install --path .
 ```
 
-`~/.cargo/bin/mizuya` に入ります。Flutter（`flutter`）と Xcode のコマンドラインツールが必要です。
+`~/.cargo/bin/mizuya` に入ります（`~/.cargo/bin` を PATH に入れておきます）。ビルドで入れるには Flutter（`flutter`）と Xcode が必要です。
 
 ## 開発
 
@@ -96,3 +160,5 @@ cargo install --path .
 cargo test
 cargo run -- list
 ```
+
+テストは一時フォルダの中に `/Applications` やリリース（`file://`）の代わりを作って、ビルド・リリースそれぞれの入れる・新しくする・外すを確かめます。

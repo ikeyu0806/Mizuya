@@ -1,0 +1,57 @@
+# 自作アプリのリリースを作る、共通のワークフロー。
+# 各アプリのリポジトリの .github/workflows/release.yml から呼ぶ（templates/release.yml を参照）。
+# .app をビルドして <name>.zip にし、押されたタグのリリースに添付する。
+name: Release a Mac app
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: .app の名前（拡張子なし）。zip は <name>.zip になる
+        required: true
+        type: string
+      build:
+        description: リポジトリの直下で実行するビルドのコマンド
+        required: true
+        type: string
+      product:
+        description: ビルドでできる .app の、リポジトリからの相対パス
+        required: true
+        type: string
+      flutter:
+        description: Flutter を入れてからビルドする
+        type: boolean
+        default: false
+
+jobs:
+  release:
+    runs-on: macos-26
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - if: inputs.flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build
+        env:
+          BUILD: ${{ inputs.build }}
+        run: /bin/zsh -c "$BUILD"
+
+      - name: Zip
+        env:
+          NAME: ${{ inputs.name }}
+          PRODUCT: ${{ inputs.product }}
+        run: |
+          codesign --verify --deep --strict "$PRODUCT" || codesign --force --deep --sign - "$PRODUCT"
+          ditto -c -k --sequesterRsrc --keepParent "$PRODUCT" "$NAME.zip"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ inputs.name }}
+        run: gh release create "$GITHUB_REF_NAME" "$NAME.zip" --title "$NAME $GITHUB_REF_NAME" --generate-notes --verify-tag

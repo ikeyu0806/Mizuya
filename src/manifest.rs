@@ -25,8 +25,9 @@ pub struct App {
     pub description: String,
     /// 手元のリポジトリ。`~` で始めてよい。
     pub repo: String,
-    /// 手元にリポジトリがないときに clone する先。
-    pub remote: Option<String>,
+    /// GitHub のリポジトリ（owner/name）。リリースを取ってくる先で、
+    /// 手元にリポジトリがないときの clone 元にもなる。
+    pub github: Option<String>,
     #[serde(default = "default_branch")]
     pub branch: String,
     pub bundle_id: String,
@@ -84,6 +85,15 @@ impl App {
     pub fn app_file_name(&self) -> String {
         format!("{}.app", self.name)
     }
+
+    /// リリースに添付する zip の名前。
+    pub fn asset_name(&self) -> String {
+        format!("{}.zip", self.name)
+    }
+
+    pub fn clone_url(&self) -> Option<String> {
+        self.github.as_ref().map(|g| format!("https://github.com/{g}.git"))
+    }
 }
 
 pub fn expand_tilde(path: &str, home: &Path) -> PathBuf {
@@ -112,6 +122,13 @@ mod tests {
         assert!(m.get("kakemono").unwrap().restart);
         assert!(!m.get("temae").unwrap().restart);
         assert_eq!(m.get("chanoma").unwrap().links["ma"], "bin/ma");
+        for app in m.apps.values() {
+            assert_eq!(app.github.as_deref(), Some(format!("ikeyu0806/{}", app.name).as_str()));
+        }
+        assert_eq!(
+            m.get("kaiki").unwrap().clone_url().as_deref(),
+            Some("https://github.com/ikeyu0806/Kaiki.git")
+        );
     }
 
     #[test]

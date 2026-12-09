@@ -1,0 +1,22 @@
+# 各アプリのリポジトリに .github/workflows/release.yml として置く。
+# v で始まるタグ（v1.0.0 など）を push すると、Mizuya の共通ワークフローで
+# .app をビルドし、そのタグのリリースに <name>.zip を添付する。
+#
+# name / build / product は apps.toml の同じ道具の値と合わせる。
+# Swift Package のアプリ（Kakemono）は flutter: false にする。
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: ikeyu0806/Mizuya/.github/workflows/release-app.yml@main
+    with:
+      name: Temae
+      build: flutter build macos --release
+      product: build/macos/Build/Products/Release/Temae.app
+      flutter: true

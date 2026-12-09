@@ -20,7 +20,7 @@ impl Source {
         } else if let Some(url) = remote {
             Ok(Source::Remote(url.to_string()))
         } else {
-            bail!("{} にリポジトリがなく、remote も書かれていません", repo.display())
+            bail!("{} にリポジトリがなく、github も書かれていません", repo.display())
         }
     }
 
@@ -82,6 +82,8 @@ fn git(dir: Option<&Path>, args: &[&str]) -> Result<String> {
     if let Some(dir) = dir {
         cmd.arg("-C").arg(dir);
     }
+    // 認証が要るときに、端末で尋ねて止まらないようにする。
+    cmd.env("GIT_TERMINAL_PROMPT", "0");
     let out = cmd.args(args).output().context("git が実行できません")?;
     if !out.status.success() {
         bail!(
