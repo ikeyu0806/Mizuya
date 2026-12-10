@@ -13,7 +13,7 @@ mizuya update            # 入っているアプリをまとめて新しくす�
 
 ## 名前
 
-水屋は、茶室の裏にある準備の場所です。点前に使う道具をそろえ、洗い、また棚にしまいます。客の目には触れませんが、ここが整っていないと席が始まりません。釜（Temae）や茶碗（Chanoma）、炭（Sumidemae）、会記（Kaiki）、掛物（Kakemono）といった道具を、裏でそろえて席（`/Applications`）に出しておく役目からこの名前にしました。
+水屋は、茶室の裏にある準備の場所です。点前に使う道具をそろえ、洗い、また棚にしまいます。客の目には触れませんが、ここが整っていないと席が始まりません。釜（Temae）や茶碗（Chanoma）、炭（Sumidemae）、会記（Kaiki）、茶杓（Chashaku）、掛物（Kakemono）といった道具を、裏でそろえて席（`/Applications`）に出しておく役目からこの名前にしました。
 
 ## ほかの Mac で使う
 
@@ -42,6 +42,7 @@ mizuya update            # 新しいリリースがあれば入れ直す
 | `chanoma` | Chanoma（茶の間、レビュー用エディタ） | `~/workspace/self-made-editor` | Flutter |
 | `sumidemae` | Sumidemae（炭手前、アクティビティモニタ） | `~/workspace/self-made-activity-monitor` | Flutter |
 | `kaiki` | Kaiki（会記、作業日誌） | `~/workspace/self-made-work-journal` | Flutter |
+| `chashaku` | Chashaku（茶杓、Claude Code の使用量モニタ） | `~/workspace/self-made-usage-monitor` | Flutter |
 | `kakemono` | Kakemono（掛物、季節の掛軸） | `~/workspace/self-made-seasonal-widget` | Swift Package（`scripts/bundle.sh`） |
 
 一節はこのような形です。

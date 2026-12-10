@@ -37,6 +37,15 @@ bundle_id = "dev.ikeyu.kaiki"
 build = "flutter build macos --release"
 product = "build/macos/Build/Products/Release/Kaiki.app"
 
+[apps.chashaku]
+name = "Chashaku"
+description = "Claude Code の使用量モニタ"
+repo = "~/workspace/self-made-usage-monitor"
+github = "ikeyu0806/Chashaku"
+bundle_id = "dev.ikeyu.chashaku"
+build = "flutter build macos --release"
+product = "build/macos/Build/Products/Release/Chashaku.app"
+
 [apps.kakemono]
 name = "Kakemono"
 description = "季節を知らせるメニューバーアプリ"

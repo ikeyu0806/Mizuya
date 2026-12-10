@@ -114,7 +114,7 @@ mod tests {
     fn the_shipped_list_parses() {
         let m = Manifest::parse(EMBEDDED_MANIFEST).unwrap();
         let keys: Vec<_> = m.apps.keys().map(String::as_str).collect();
-        assert_eq!(keys, ["temae", "chanoma", "sumidemae", "kaiki", "kakemono"]);
+        assert_eq!(keys, ["temae", "chanoma", "sumidemae", "kaiki", "chashaku", "kakemono"]);
         for app in m.apps.values() {
             assert!(app.bundle_id.starts_with("dev.ikeyu."), "{}", app.name);
             assert_eq!(app.branch, "main");
