@@ -1,8 +1,8 @@
-# Mizuya（水屋）が扱う道具の一覧。書き方は README の「扱う道具」を参照。
+# Mizuya が扱うアプリの一覧。書き方は README の「扱うアプリ」を参照。
 
 [apps.temae]
 name = "Temae"
-description = "点前 — ターミナル"
+description = "ターミナル"
 repo = "~/workspace/self-made-terminal"
 github = "ikeyu0806/Temae"
 bundle_id = "dev.ikeyu.temae"
@@ -11,7 +11,7 @@ product = "build/macos/Build/Products/Release/Temae.app"
 
 [apps.chanoma]
 name = "Chanoma"
-description = "茶の間 — AI コードレビュー用のエディタ"
+description = "AI コードレビュー用のエディタ"
 repo = "~/workspace/self-made-editor"
 github = "ikeyu0806/Chanoma"
 bundle_id = "dev.ikeyu.ma"
@@ -21,7 +21,7 @@ links = { chanoma = "bin/chanoma", ma = "bin/ma" }
 
 [apps.sumidemae]
 name = "Sumidemae"
-description = "炭手前 — アクティビティモニタ"
+description = "アクティビティモニタ"
 repo = "~/workspace/self-made-activity-monitor"
 github = "ikeyu0806/Sumidemae"
 bundle_id = "dev.ikeyu.sumidemae"
@@ -30,7 +30,7 @@ product = "build/macos/Build/Products/Release/Sumidemae.app"
 
 [apps.kaiki]
 name = "Kaiki"
-description = "会記 — 作業日誌"
+description = "作業日誌"
 repo = "~/workspace/self-made-work-journal"
 github = "ikeyu0806/Kaiki"
 bundle_id = "dev.ikeyu.kaiki"
@@ -39,7 +39,7 @@ product = "build/macos/Build/Products/Release/Kaiki.app"
 
 [apps.kakemono]
 name = "Kakemono"
-description = "掛物 — 季節を知らせるメニューバーの掛軸"
+description = "季節を知らせるメニューバーアプリ"
 repo = "~/workspace/self-made-seasonal-widget"
 github = "ikeyu0806/Kakemono"
 bundle_id = "dev.ikeyu.kakemono"

@@ -75,7 +75,7 @@ impl Receipts {
             std::fs::create_dir_all(dir)?;
         }
         let text = format!(
-            "# Mizuya（水屋）が入れた道具の記録。手で直さなくてよい。\n\n{}",
+            "# Mizuya が入れたアプリの記録。手で直さなくてよい。\n\n{}",
             toml::to_string_pretty(&self.apps)?
         );
         let tmp = path.with_extension("toml.tmp");

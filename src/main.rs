@@ -3,7 +3,7 @@ use clap::{Args, Parser, Subcommand};
 use mizuya::manifest::Manifest;
 use mizuya::{show_revision, Channel, InstallOptions, Mizuya, Paths, Status};
 
-/// 水屋 — 自作の macOS アプリを入れる・新しくする（手元でビルド、または GitHub Releases から）
+/// 自作の macOS アプリを入れる・新しくする（手元でビルド、または GitHub Releases から）
 #[derive(Parser)]
 #[command(name = "mizuya", version)]
 struct Cli {
@@ -13,10 +13,10 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// 一覧のすべての道具と、入っている版
+    /// 一覧のすべてのアプリと、入っている版
     #[command(alias = "ls")]
     List,
-    /// 一つの道具の詳しいこと
+    /// 一つのアプリの詳細
     Info { app: String },
     /// 入れる
     Install {
@@ -30,9 +30,9 @@ enum Cmd {
         #[command(flatten)]
         how: How,
     },
-    /// 新しい版がある道具だけを並べる
+    /// 新しい版があるアプリだけを並べる
     Outdated,
-    /// 新しい版があれば入れ直す。名前を省くと入っている道具すべて
+    /// 新しい版があれば入れ直す。名前を省くと入っているアプリすべて
     #[command(alias = "upgrade")]
     Update {
         apps: Vec<String>,
@@ -136,7 +136,7 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::Install { apps, all, force, how } => {
             let keys: Vec<String> = if all { manifest.apps.keys().cloned().collect() } else { apps };
             if keys.is_empty() {
-                bail!("入れる道具の名前を書いてください（一覧は mizuya list、すべてなら --all）");
+                bail!("入れるアプリの名前を書いてください（一覧は mizuya list、すべてなら --all）");
             }
             for key in &keys {
                 manifest.get(key)?;
@@ -149,7 +149,7 @@ fn run(cli: Cli) -> Result<()> {
                 }
             }
             if !failed.is_empty() {
-                bail!("入れられなかった道具があります: {}", failed.join(", "));
+                bail!("入れられなかったアプリがあります: {}", failed.join(", "));
             }
         }
         Cmd::Outdated => {
@@ -166,7 +166,7 @@ fn run(cli: Cli) -> Result<()> {
                 }
             }
             if !any {
-                println!("入っている道具はどれも最新です");
+                println!("入っているアプリはどれも最新です");
             }
         }
         Cmd::Update { apps, how } => {
@@ -202,15 +202,15 @@ fn run(cli: Cli) -> Result<()> {
                 }
             }
             if !failed.is_empty() {
-                bail!("新しくできなかった道具があります: {}", failed.join(", "));
+                bail!("更新できなかったアプリがあります: {}", failed.join(", "));
             }
             if done == 0 && !explicit {
-                println!("入っている道具はどれも最新です");
+                println!("入っているアプリはどれも最新です");
             }
         }
         Cmd::Uninstall { apps } => {
             if apps.is_empty() {
-                bail!("外す道具の名前を書いてください");
+                bail!("削除するアプリの名前を書いてください");
             }
             for key in &apps {
                 m.uninstall(key, manifest.get(key)?)?;

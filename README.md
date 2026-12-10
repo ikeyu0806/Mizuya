@@ -5,10 +5,10 @@ Temae や Chanoma など、自作の macOS アプリを Homebrew のように一
 開発している Mac では手元のリポジトリからビルドし、ほかの Mac では GitHub Releases のビルド済みの .app を落として入れます。ほかの Mac には Xcode も Flutter もいりません。
 
 ```sh
-mizuya list              # 道具の一覧と、入っている版
-mizuya install kaiki     # 会記を入れる
-mizuya outdated          # 新しい版がある道具
-mizuya update            # 入っている道具をまとめて新しくする
+mizuya list              # アプリの一覧と、入っている版
+mizuya install kaiki     # Kaiki を入れる
+mizuya outdated          # 新しい版があるアプリ
+mizuya update            # 入っているアプリをまとめて新しくする
 ```
 
 ## 名前
@@ -26,15 +26,15 @@ curl -fsSL https://raw.githubusercontent.com/ikeyu0806/Mizuya/main/install.sh | 
 Mizuya の最新のリリースの `mizuya` が、Homebrew があれば `/opt/homebrew/bin` に、なければ `~/.local/bin` に入ります（PATH に入っていなければ、足し方を表示します）。あとはアプリを入れるだけです。
 
 ```sh
-mizuya install --all     # リリースのある道具をすべて入れる
+mizuya install --all     # リリースのあるアプリをすべて入れる
 mizuya update            # 新しいリリースがあれば入れ直す
 ```
 
-手元に道具のリポジトリがない Mac では、自動で GitHub Releases から入れます。Mizuya を新しくするときも、同じ一行をもう一度実行します。
+手元にアプリのリポジトリがない Mac では、自動で GitHub Releases から入れます。Mizuya を新しくするときも、同じ一行をもう一度実行します。
 
-## 扱う道具
+## 扱うアプリ
 
-道具の一覧は、このリポジトリの [`apps.toml`](apps.toml) です。一覧も git で管理し、ほかの場所に設定ファイルは置きません。道具を増やすときは `apps.toml` に一節足してコミットします。
+アプリの一覧は、このリポジトリの [`apps.toml`](apps.toml) です。一覧も git で管理し、ほかの場所に設定ファイルは置きません。アプリを増やすときは `apps.toml` に一節足してコミットします。
 
 | 名前 | アプリ | リポジトリ | 作り方 |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ restart = false                                   # 入れ替えたら開き直�
 
 出どころは二つあります。
 
-- **ビルド**：手元のリポジトリの `branch` の先頭のコミットを、水屋の作業場 `~/Library/Caches/dev.ikeyu.mizuya/src/<名前>` に取ってきてビルドします。作業場は手元のリポジトリとは別の場所なので、作業中の変更や、ほかのブランチをチェックアウトしていることには影響されません。入るのは、いつもコミット済みの `main` です。作業場のビルド結果は残しておくので、二回目からは速くなります。Xcode と Flutter が必要です。
+- **ビルド**：手元のリポジトリの `branch` の先頭のコミットを、Mizuya の作業フォルダ `~/Library/Caches/dev.ikeyu.mizuya/src/<名前>` に取ってきてビルドします。作業フォルダは手元のリポジトリとは別の場所なので、作業中の変更や、ほかのブランチをチェックアウトしていることには影響されません。入るのは、いつもコミット済みの `main` です。作業フォルダのビルド結果は残しておくので、二回目からは速くなります。Xcode と Flutter が必要です。
 - **リリース**：`github` のリポジトリの最新のリリースから `<name>.zip` を落とし、`~/Library/Caches/dev.ikeyu.mizuya/downloads/<名前>` に展開します。GitHub が付ける sha256 と照らし合わせます。
 
 どちらを使うかは、次の順に決めます。
@@ -77,21 +77,21 @@ restart = false                                   # 入れ替えたら開き直�
 
 ## 版の見分け方
 
-入れた道具の、出どころ・コミットかタグ・版（Info.plist の `CFBundleShortVersionString`）・入れた日時を `~/Library/Application Support/dev.ikeyu.mizuya/installed.toml` に記録します。
+入れたアプリの、出どころ・コミットかタグ・版（Info.plist の `CFBundleShortVersionString`）・入れた日時を `~/Library/Application Support/dev.ikeyu.mizuya/installed.toml` に記録します。
 
 - **ビルド**で入れたものは、記録したコミットと、リポジトリの `branch` の先頭のコミットを比べます。Flutter のアプリは `pubspec.yaml` の版をあまり上げないので、版の番号では比べません。
 - **リリース**で入れたものは、記録したタグと、最新のリリースのタグを比べます。タグを打ったときだけ新しい版になります。
-- 水屋を使わずに入れたもの（各リポジトリの `scripts/install.sh` など）は、「記録なし」として扱い、`update` で入れ直します。
+- Mizuya を使わずに入れたもの（各リポジトリの `scripts/install.sh` など）は、「記録なし」として扱い、`update` で入れ直します。
 
 ## コマンド
 
 | コマンド | すること |
 | --- | --- |
-| `mizuya list` | 一覧のすべての道具と、出どころ・入っている版・新しい版があるかを並べる |
-| `mizuya info <名前>` | 一つの道具の詳しいこと（リポジトリ、GitHub、作り方、入っている場所、記録） |
+| `mizuya list` | 一覧のすべてのアプリと、出どころ・入っている版・新しい版があるかを並べる |
+| `mizuya info <名前>` | 一つのアプリの詳しいこと（リポジトリ、GitHub、作り方、入っている場所、記録） |
 | `mizuya install <名前>...` | 入れる。もう入っていて新しい版がなければ何もしない（`--force` で入れ直す）。`--all` で一覧のすべて |
-| `mizuya outdated` | 入っている道具のうち、新しい版があるものだけを並べる |
-| `mizuya update [名前...]` | 新しい版があれば入れ直す。名前を省くと、入っている道具すべて |
+| `mizuya outdated` | 入っているアプリのうち、新しい版があるものだけを並べる |
+| `mizuya update [名前...]` | 新しい版があれば入れ直す。名前を省くと、入っているアプリすべて |
 | `mizuya uninstall <名前>` | .app をゴミ箱に移し、張ったコマンドと記録を消す。アプリの設定やデータ（`~/Library/Application Support/dev.ikeyu.*`）は残す |
 
 `install` と `update` には `--restart`（後述）と、`--source` / `--release`（出どころ）を付けられます。
@@ -100,10 +100,10 @@ restart = false                                   # 入れ替えたら開き直�
 
 - **入れる先**は `/Applications/<name>.app` です。
 - **入れ替え**は、新しい .app をいったん `/Applications` の隠しフォルダに写してから、名前を付け替えて差し替えます。途中で失敗しても、古い .app は残ります。古いほうはゴミ箱に移します。
-- **起動中のとき**は、終了させずに中身だけ入れ替え、「開き直すと新しい版になります」と知らせます。`--restart` を付けたとき、または `apps.toml` で `restart = true` の道具（メニューバーに常駐する Kakemono）は、終了させてから入れ替え、もう一度開きます。ただし `mizuya` 自身がその道具の中で動いているとき（Temae の中で `mizuya update temae --restart` を打ったときなど）は、自分ごと終わってしまうので開き直しません。
+- **起動中のとき**は、終了させずに中身だけ入れ替え、「開き直すと新しい版になります」と知らせます。`--restart` を付けたとき、または `apps.toml` で `restart = true` のアプリ（メニューバーに常駐する Kakemono）は、終了させてから入れ替え、もう一度開きます。ただし `mizuya` 自身がそのアプリの中で動いているとき（Temae の中で `mizuya update temae --restart` を打ったときなど）は、自分ごと終わってしまうので開き直しません。
 - **署名**：Flutter の release ビルドと Kakemono の `bundle.sh` は、どちらもアドホック署名です（Apple の証明書は使っていません）。入れたあとに `codesign --verify` で確かめ、通らなければアドホック署名をし直します。
 - **quarantine 属性**：ブラウザで落としたアプリには quarantine 属性が付き、アドホック署名のアプリは Gatekeeper に止められます。Mizuya は curl で落とすので付きませんが、念のため `com.apple.quarantine` を外します。そのため、公証（notarization）していないアプリでもそのまま開けます。人に配るときは、Apple Developer Program（年 $99）で Developer ID の署名と公証をする必要があります。
-- **コマンド**：`links` に書いたスクリプトは、`/opt/homebrew/bin`（なければ `/usr/local/bin`）にシンボリックリンクを張ります。リンク先は手元のリポジトリです。手元にない場合、ビルドなら作業場、リリースならそのタグのスクリプトを GitHub から `~/Library/Application Support/dev.ikeyu.mizuya/bin/` に取ってきて、そこへ張ります。
+- **コマンド**：`links` に書いたスクリプトは、`/opt/homebrew/bin`（なければ `/usr/local/bin`）にシンボリックリンクを張ります。リンク先は手元のリポジトリです。手元にない場合、ビルドなら作業フォルダ、リリースならそのタグのスクリプトを GitHub から `~/Library/Application Support/dev.ikeyu.mizuya/bin/` に取ってきて、そこへ張ります。
 
 ## リリースの出し方
 
@@ -113,7 +113,7 @@ GitHub Releases は、リポジトリごとの配布用のファイル置き場�
 
 ### はじめに一度だけ：アプリのリポジトリにワークフローを置く
 
-[`templates/release.yml`](templates/release.yml) を、アプリのリポジトリの `.github/workflows/release.yml` に写します。`name` / `build` / `product` を `apps.toml` のその道具の値に合わせ、Swift Package のアプリでは `flutter: false` にします。
+[`templates/release.yml`](templates/release.yml) を、アプリのリポジトリの `.github/workflows/release.yml` に写します。`name` / `build` / `product` を `apps.toml` のそのアプリの値に合わせ、Swift Package のアプリでは `flutter: false` にします。
 
 ```yaml
 jobs:
@@ -144,7 +144,7 @@ git push origin v1.0.0
 
 ### Mizuya そのもののリリース
 
-Mizuya のリポジトリで `v` で始まるタグを push すると、[`.github/workflows/release.yml`](.github/workflows/release.yml) が Apple シリコンと Intel の両方で動く `mizuya` を `mizuya-macos.tar.gz` にして添付します。`install.sh` はこれを落とします。`apps.toml` に道具を足したときも、Mizuya のリリースを出し直すと、ほかの Mac の一覧に入ります。
+Mizuya のリポジトリで `v` で始まるタグを push すると、[`.github/workflows/release.yml`](.github/workflows/release.yml) が Apple シリコンと Intel の両方で動く `mizuya` を `mizuya-macos.tar.gz` にして添付します。`install.sh` はこれを落とします。`apps.toml` にアプリを足したときも、Mizuya のリリースを出し直すと、ほかの Mac の一覧に入ります。
 
 ## 入れ方（開発している Mac）
 

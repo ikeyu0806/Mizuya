@@ -72,7 +72,7 @@ impl Manifest {
     pub fn get(&self, key: &str) -> Result<&App> {
         self.apps.get(key).with_context(|| {
             let names: Vec<_> = self.apps.keys().map(String::as_str).collect();
-            format!("{key} という道具は一覧にありません（{}）", names.join(", "))
+            format!("{key} というアプリは一覧にありません（{}）", names.join(", "))
         })
     }
 }

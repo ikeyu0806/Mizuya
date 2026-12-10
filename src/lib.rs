@@ -84,7 +84,7 @@ impl Status {
     pub fn label(&self) -> &'static str {
         match self {
             Status::NotInstalled => "入っていない",
-            Status::Untracked => "記録なし（水屋の外で入れたもの）",
+            Status::Untracked => "記録なし（Mizuya の外で入れたもの）",
             Status::Missing => "記録はあるが .app がない",
             Status::UpToDate => "最新",
             Status::Outdated => "新しい版あり",
@@ -211,7 +211,7 @@ impl Mizuya {
         let (product, commit, tag) = match &origin {
             Origin::Build(source) => {
                 let workspace = self.paths.cache.join("src").join(key);
-                println!("==> {}: {} の {} を作業場にそろえます", app.name, source.describe(), app.branch);
+                println!("==> {}: {} の {} を作業フォルダに取得します", app.name, source.describe(), app.branch);
                 let commit = git::prepare_workspace(source, &app.branch, &workspace)?;
                 println!("==> {}: {} をビルドします（{}）", app.name, short(&commit), app.build);
                 build(&workspace, &app.build)?;
