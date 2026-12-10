@@ -80,7 +80,7 @@ restart = false                                   # 入れ替えたら開き直�
 入れたアプリの、出どころ・コミットかタグ・版（Info.plist の `CFBundleShortVersionString`）・入れた日時を `~/Library/Application Support/dev.ikeyu.mizuya/installed.toml` に記録します。
 
 - **ビルド**で入れたものは、記録したコミットと、リポジトリの `branch` の先頭のコミットを比べます。Flutter のアプリは `pubspec.yaml` の版をあまり上げないので、版の番号では比べません。
-- **リリース**で入れたものは、記録したタグと、最新のリリースのタグを比べます。タグを打ったときだけ新しい版になります。
+- **リリース**で入れたものは、記録したタグと、最新のリリースのタグを比べます。`main` に push されるたびに、新しいリリースができます。
 - Mizuya を使わずに入れたもの（各リポジトリの `scripts/install.sh` など）は、「記録なし」として扱い、`update` で入れ直します。
 
 ## コマンド
@@ -113,7 +113,7 @@ GitHub Releases は、リポジトリごとの配布用のファイル置き場�
 
 ### はじめに一度だけ：アプリのリポジトリにワークフローを置く
 
-[`templates/release.yml`](templates/release.yml) を、アプリのリポジトリの `.github/workflows/release.yml` に写します。`name` / `build` / `product` を `apps.toml` のそのアプリの値に合わせ、Swift Package のアプリでは `flutter: false` にします。
+[`templates/release.yml`](templates/release.yml) を、アプリのリポジトリの `.github/workflows/release.yml` に写します。`name` / `build` / `product` を `apps.toml` のそのアプリの値に合わせ、Swift Package のアプリでは `flutter: false`、`test: swift test` にします。
 
 ```yaml
 jobs:
@@ -126,25 +126,23 @@ jobs:
       build: scripts/bundle.sh
       product: build/Kakemono.app
       flutter: false
+      test: swift test
 ```
 
 コミットして push しておきます。
 
-### 版を出すたびに：タグを打って push する
+### 版を出す：main に push する
 
-```sh
-git tag v1.0.0
-git push origin v1.0.0
-```
+`main` に push すると Actions が動き、テストを通してからビルドし、数分で `<name>.zip` の付いたリリースができます。版は、いちばん新しいタグのパッチ番号を一つ上げたもの（`v1.0.1` の次は `v1.0.2`）になり、アプリの版もそれに合います。進み具合はリポジトリの「Actions」タブか `gh run watch` で見られます。できたら、ほかの Mac で `mizuya update` すれば入れ替わります。
 
-タグが届くと Actions が動き、数分で `<name>.zip` の付いたリリースができます。進み具合はリポジトリの「Actions」タブか `gh run watch` で見られます。できたら、ほかの Mac で `mizuya update` すれば入れ替わります。
-
-- タグは `v` で始めます。`pubspec.yaml` や `Info.plist` の版と合わせておくと、`mizuya list` の版の欄と揃って分かりやすいです。
-- ビルドに失敗したら、タグを消して（`git push --delete origin v1.0.0 && git tag -d v1.0.0`）、直してから打ち直します。
+- 文書だけの変更（`*.md` と `docs/`）と、コミットメッセージに `[skip ci]` を入れた push では、リリースしません。
+- テストかビルドに失敗すると、リリースは作られません。直してもう一度 push します。
+- `v1.1.0` のように大きく上げたいときは、コミットとタグを一緒に push します（`git tag v1.1.0 && git push origin main v1.1.0`）。
+- 出したリリースに問題があったら、そのリリースを消すと（`gh release delete v1.0.2 --cleanup-tag`）、一つ前が最新に戻ります。ほかの Mac で `mizuya update` すると、前の版に戻ります。
 
 ### Mizuya そのもののリリース
 
-Mizuya のリポジトリで `v` で始まるタグを push すると、[`.github/workflows/release.yml`](.github/workflows/release.yml) が Apple シリコンと Intel の両方で動く `mizuya` を `mizuya-macos.tar.gz` にして添付します。`install.sh` はこれを落とします。`apps.toml` にアプリを足したときも、Mizuya のリリースを出し直すと、ほかの Mac の一覧に入ります。
+`src` や `apps.toml` などを変えて `main` に push すると、[`.github/workflows/release.yml`](.github/workflows/release.yml) が Apple シリコンと Intel の両方で動く `mizuya` を `mizuya-macos.tar.gz` にして、同じように版を上げたリリースに添付します。`install.sh` はこれを落とします。`apps.toml` にアプリを足したときは、ほかの Mac で `install.sh` の一行をもう一度実行すると、一覧に入ります。
 
 ## 入れ方（開発している Mac）
 

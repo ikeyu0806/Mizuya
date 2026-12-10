@@ -1,6 +1,9 @@
 # 自作アプリのリリースを作る、共通のワークフロー。
 # 各アプリのリポジトリの .github/workflows/release.yml から呼ぶ（templates/release.yml を参照）。
-# .app をビルドして <name>.zip にし、押されたタグのリリースに添付する。
+# テストを通し、.app をビルドして <name>.zip にし、リリースに添付する。
+#
+# main への push なら、いちばん新しいタグのパッチ番号を一つ上げたリリースを作る。
+# v で始まるタグの push なら、そのタグのリリースを作る（v1.1.0 などに上げたいとき）。
 name: Release a Mac app
 
 on:
@@ -22,27 +25,72 @@ on:
         description: Flutter を入れてからビルドする
         type: boolean
         default: false
+      test:
+        description: ビルドの前に実行するテストのコマンド。失敗したらリリースしない
+        type: string
+        default: ''
 
 jobs:
   release:
     runs-on: macos-26
     permissions:
       contents: write
+    # 続けて push しても、リリースは一つずつ順に作る。
+    concurrency:
+      group: release-${{ github.repository }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - if: inputs.flutter
+      - name: Decide the version
+        id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git tag --points-at HEAD | grep -qE '^v[0-9]'; then
+            echo "このコミットにはもうタグがあるので、リリースしません"
+            exit 0
+          fi
+          last=$(git tag --list --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          IFS=. read -r major minor patch <<< "${last#v}"
+          echo "tag=v${major:-1}.${minor:-0}.$(( ${patch:--1} + 1 ))" >> "$GITHUB_OUTPUT"
+
+      - if: steps.version.outputs.tag && inputs.flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
+      - name: Test
+        if: steps.version.outputs.tag && inputs.test
+        env:
+          TEST: ${{ inputs.test }}
+        run: /bin/zsh -c "$TEST"
+
+      # アプリの版（CFBundleShortVersionString）をタグに合わせる。
+      - name: Stamp the version
+        if: steps.version.outputs.tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if [ -f pubspec.yaml ]; then
+            sed -i '' "s/^version: .*/version: ${TAG#v}+$GITHUB_RUN_NUMBER/" pubspec.yaml
+          elif [ -f Resources/Info.plist ]; then
+            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${TAG#v}" Resources/Info.plist
+          fi
+
       - name: Build
+        if: steps.version.outputs.tag
         env:
           BUILD: ${{ inputs.build }}
         run: /bin/zsh -c "$BUILD"
 
       - name: Zip
+        if: steps.version.outputs.tag
         env:
           NAME: ${{ inputs.name }}
           PRODUCT: ${{ inputs.product }}
@@ -51,7 +99,9 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "$PRODUCT" "$NAME.zip"
 
       - name: Publish
+        if: steps.version.outputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ inputs.name }}
-        run: gh release create "$GITHUB_REF_NAME" "$NAME.zip" --title "$NAME $GITHUB_REF_NAME" --generate-notes --verify-tag
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" "$NAME.zip" --target "$GITHUB_SHA" --title "$NAME $TAG" --generate-notes
